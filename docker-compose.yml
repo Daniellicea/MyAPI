@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+
+  api:
+    build: .
+    container_name: ServerFastAPI
+    ports:
+      - "5001:5000"
+    volumes:
+      - .:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://admin:123456@postgres:5432/DB_MyAPI
+
+  postgres:
+    image: postgres:15
+    container_name: ServerPostgreSql
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: "123456"
+      POSTGRES_DB: DB_MyAPI
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U admin -d DB_MyAPI" ]
+      interval: 5s
+      retries: 5
+      timeout: 5s
+
+volumes:
+  postgres_data:
+
+# Comandos útiles:
+# Levantar servicios:    docker-compose up --build
+# Detener servicios:     docker-compose down
+# Limpiar volúmenes:     docker-compose down -v
